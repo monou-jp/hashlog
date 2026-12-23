@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hashlog"
+version = "1.0.0"
+description = "書き換えや削除に気づける操作ログ"
+readme = "README.md"
+requires-python = ">=3.7"
+authors = [{ name = "門王" }]
+dependencies = []
+
+[project.urls]
+Homepage = "https://monou-jp.github.io/hashlog/"
+Repository = "https://github.com/monou-jp/hashlog"
+
+[project.scripts]
+hashlog = "hashlog:main"
+
+[tool.setuptools]
+py-modules = ["hashlog"]
