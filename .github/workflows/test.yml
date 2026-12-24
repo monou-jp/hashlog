@@ -20,6 +20,8 @@ jobs:
         exclude:
           - os: macos-latest      # arm64 の macOS には 3.8 がない
             python: "3.8"
+          - os: ubuntu-latest     # Ubuntu 26.04 には 3.8 がない（下のコンテナで確かめる）
+            python: "3.8"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,13 +35,20 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
 
-  # Python 3.7 は setup-python で入れられなくなったため、コンテナで確かめる
-  python37:
+  # 古い Python は setup-python で入れられなくなったため、コンテナで確かめる
+  old-python:
     runs-on: ubuntu-latest
-    container: python:3.7-slim
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.7", "3.8"]
+    container: python:${{ matrix.python }}-slim
     steps:
       - uses: actions/checkout@v4
       - run: python -m unittest discover -s tests -v
+        env:
+          PYTHONIOENCODING: utf-8
+      - run: python examples/quickstart.py
         env:
           PYTHONIOENCODING: utf-8
 
