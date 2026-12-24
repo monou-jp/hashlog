@@ -1,4 +1,4 @@
-import csv, io, os, sqlite3, sys, tempfile, threading, unittest
+import csv, io, sqlite3, sys, tempfile, threading, unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock

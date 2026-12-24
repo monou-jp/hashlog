@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>使い方ガイド | hashlog</title>
+<meta name="description" content="hashlog の入れ方、プログラムからの使い方、コマンド一覧、毎日の確認、古い記録の整理、key の管理、仕組みの詳細、問題が見つかったときの対応までをまとめたガイドです。">
+<meta name="theme-color" content="#0b5c7a">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://monou-jp.github.io/hashlog/guide.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="使い方ガイド | hashlog">
+<meta property="og:description" content="書き換えや削除に気づける操作ログ hashlog の使い方ガイド">
+<meta property="og:url" content="https://monou-jp.github.io/hashlog/guide.html">
+<meta property="og:image" content="https://monou-jp.github.io/hashlog/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="nav"><div class="w">
+  <a class="logo" href="./"><img src="img/icon.svg" alt="">hashlog</a>
+  <nav aria-label="サイト">
+    <a class="opt" href="./">概要</a>
+    <a href="guide.html" aria-current="page">使い方ガイド</a>
+    <a href="https://github.com/monou-jp/hashlog">GitHub</a>
+  </nav>
+</div></header>
+
+<div class="w doc">
+<nav class="toc" aria-label="目次">
+  <b>目次</b>
+  <a href="#install">1. 用意する</a>
+  <a href="#first">2. はじめの一歩</a>
+  <a href="#python">3. プログラムから使う</a>
+  <a href="#web">4. Web アプリに組み込む</a>
+  <a href="#cli">5. コマンド一覧</a>
+  <a href="#daily">6. 毎日の確認</a>
+  <a href="#archive">7. 古い記録の整理</a>
+  <a href="#export">8. 書き出し</a>
+  <a href="#key">9. key の管理</a>
+  <a href="#design">10. 仕組みの詳細</a>
+  <a href="#incident">11. 問題が見つかったら</a>
+  <a href="#trouble">12. 困ったとき</a>
+</nav>
+<main>
+
+<section id="install">
+  <h2>1. 用意する</h2>
+  <p>必要なのは <strong>Python 3.7 以上</strong>だけです。追加のライブラリはいりません。Linux・macOS・Windows で動きます。</p>
+  <h3>A. ファイルを1つ置く（いちばん手軽）</h3>
+<pre><code>curl -O https://raw.githubusercontent.com/monou-jp/hashlog/main/hashlog.py
+python3 hashlog.py --version</code></pre>
+  <p>業務システムのフォルダに置けば、<code>from hashlog import HashLog</code> で読み込めます。コマンドは <code>python3 hashlog.py 命令 ...</code> で呼び出します。</p>
+  <h3>B. pip でコマンドとして入れる</h3>
+<pre><code>python3 -m pip install git+https://github.com/monou-jp/hashlog
+hashlog --version</code></pre>
+  <p>特定の版に固定するときは <code>git+https://github.com/monou-jp/hashlog@v1.1.0</code> のように指定します。</p>
+  <h3>C. リポジトリごと取ってくる（例やテストも見たいとき）</h3>
+<pre><code>git clone https://github.com/monou-jp/hashlog.git
+cd hashlog
+python3 -m unittest discover -s tests     <span class="c"># テスト</span>
+python3 examples/quickstart.py            <span class="c"># 書き換えを見つけるまでを一度に試す</span></code></pre>
+  <div class="note"><p>Windows では <code>python3</code> のかわりに <code>py</code> を使ってください。コマンドプロンプトで日本語が文字化けするときは、<code>chcp 65001</code> を実行するか、環境変数 <code>PYTHONUTF8=1</code> を設定します。</p></div>
+</section>
+
+<section id="first">
+  <h2>2. はじめの一歩</h2>
+  <p>このガイドでは、pip で入れた <code>hashlog</code> コマンドで説明します。ファイルを置いた場合は <code>python3 hashlog.py</code> に読み替えてください。</p>
+  <ol class="steps">
+    <li><strong>合言葉（key）を作る</strong>ランダムな 64 文字の key を、本人だけが読めるファイルに書き出します。
+<pre><code>hashlog newkey ~/hashlog.key</code></pre>
+      key がないと、仕組みを知っている人なら全体を作り直せてしまいます。運用では必ず使ってください（<a href="#key">9. key の管理</a>）。</li>
+    <li><strong>記録する</strong>「誰が」「何をした」「何に対して」を記録します。<code>--ip</code> と <code>--detail 項目=値</code> も付けられます。
+<pre><code>hashlog add audit.db tanaka 患者情報を閲覧 "患者 00123" --key-file ~/hashlog.key --ip 192.0.2.10 --detail 画面=詳細</code></pre></li>
+    <li><strong>確かめる</strong>
+<pre><code>hashlog verify audit.db --key-file ~/hashlog.key</code></pre></li>
+    <li><strong>控えを取る</strong>今の最後の記録を、別の場所に控えます。次からは <code>--anchor</code> でこの控えと照らし合わせ、末尾の削除にも気づけるようにします。
+<pre><code>hashlog checkpoint audit.db --key-file ~/hashlog.key -o anchor.txt
+hashlog verify audit.db --key-file ~/hashlog.key --anchor anchor.txt</code></pre>
+      <figure class="shot"><div class="im"><img src="img/ok.png" alt="[ OK ] 14 件すべて、記録したときのままです" width="2230" height="501" loading="lazy"></div></figure></li>
+    <li><strong>探す</strong>
+<pre><code>hashlog search audit.db --key-file ~/hashlog.key --target 00123 --since 2026-12-01</code></pre>
+      <figure class="shot"><div class="im"><img src="img/search.png" alt="患者 00123 に対する操作が新しい順に表示されている" width="2590" height="815" loading="lazy"></div></figure></li>
+  </ol>
+  <p>毎回 <code>--key-file</code> を書くかわりに、環境変数 <code>HASHLOG_KEY</code> に key そのものを入れておくこともできます。</p>
+</section>
+
+<section id="python">
+  <h2>3. プログラムから使う</h2>
+<pre><code>from hashlog import HashLog
+
+log = HashLog("audit.db", key_file="/etc/hashlog/hashlog.key")
+
+n = log.write("tanaka", "患者情報を閲覧", "患者 00123", ip="192.0.2.10", 画面="詳細")
+print(n, "番として記録")
+
+count, problems = log.verify()
+if problems:
+    print("\n".join(problems))</code></pre>
+
+  <h3>HashLog(db, key=None, create=True, *, key_file=None, readonly=False, tz=None)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>引数</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>db</code></td><td>ログの SQLite ファイル。なければ作ります（<code>create=False</code> なら作らずにエラー）。</td></tr>
+      <tr><td><code>key</code> / <code>key_file</code></td><td>合言葉（16文字以上）か、それを書いたファイル。どちらか一方を渡します。最初に key ありで作ったログは、以後も同じ key でしか開けません。</td></tr>
+      <tr><td><code>readonly</code></td><td>読み取り専用で開きます。確かめる・探すだけの用途や、監査用にコピーしたファイルに使います。</td></tr>
+      <tr><td><code>tz</code></td><td>時刻の時差（<code>"+09:00"</code>、<code>"UTC"</code> など）。ログを作るときだけ指定でき、ファイルに保存されます。既定は日本時間。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>おもなメソッド</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>メソッド</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>write(actor, action, target="", ip="", con=None, **detail)</code></td><td>1件記録して番号を返します。<code>detail</code> には好きな項目を名前付きで渡せます（JSON で保存）。</td></tr>
+      <tr><td><code>verify(anchors=())</code></td><td><code>(件数, 問題のリスト)</code> を返します。問題がなければリストは空です。<code>anchors</code> は控えの <code>(番号, hash)</code> のリスト。</td></tr>
+      <tr><td><code>checkpoint()</code></td><td>最後の記録の <code>(番号, hash, 日時)</code>。これを別の場所に控えます。</td></tr>
+      <tr><td><code>search(actor, action, target, text, since, until, limit=100, newest=True)</code></td><td>記録を dict のリストで返します。<code>actor</code> は完全一致、ほかは部分一致。<code>since</code> / <code>until</code> は <code>"2026-12-01"</code> の形で、<code>until</code> の日を含みます。</td></tr>
+      <tr><td><code>iter_rows(...)</code></td><td><code>search</code> と同じ条件で、1件ずつ返します（大量の書き出し向け、既定は古い順・全件）。</td></tr>
+      <tr><td><code>info()</code></td><td>件数・期間・方式などの概要を dict で返します。</td></tr>
+      <tr><td><code>archive(before, out, vacuum=False)</code></td><td><code>before</code> の日より前の記録を <code>out</code> に移します（<a href="#archive">7.</a>）。</td></tr>
+    </tbody>
+  </table></div>
+  <p>ほかに、分けたファイルをまとめて確かめる <code>verify_chain(logs, anchors)</code>、控えのファイルを読む <code>read_anchors(path)</code>、書き出し用の <code>write_csv(rows, f)</code> / <code>write_jsonl(rows, f)</code> があります。エラーはすべて <code>HashLogError</code> で通知します。</p>
+
+  <h3 id="tx">業務の更新と同じトランザクションに入れる</h3>
+  <p>業務データと同じ SQLite ファイルにログを置き、<code>write(con=...)</code> に業務の接続を渡すと、業務の更新と記録が<strong>一緒に確定・一緒に取り消し</strong>になります。「更新されたのに記録がない」が起きません。</p>
+<pre><code>import sqlite3
+from hashlog import HashLog
+
+log = HashLog("app.db", key_file="/etc/hashlog/hashlog.key")   <span class="c"># 業務データと同じファイル</span>
+con = sqlite3.connect("app.db")
+
+con.execute("UPDATE patients SET name=? WHERE id=?", (name, pid))
+log.write("tanaka", "氏名を変更", "患者 " + pid, con=con, 変更前=old, 変更後=name)
+con.commit()                                                  <span class="c"># 更新と記録が、同時に確定する</span></code></pre>
+  <div class="note"><p><code>con</code> には、<code>HashLog</code> に渡したのと<strong>同じファイル</strong>への接続を渡してください（違うファイルだとエラーになります）。この使い方では <code>commit</code> / <code>rollback</code> は呼び出し側で行います。Python 3.12 以降の <code>autocommit=True</code> の接続では <code>commit()</code> が何もしないため、使わないでください。</p></div>
+</section>
+
+<section id="web">
+  <h2>4. Web アプリに組み込む</h2>
+  <p><code>HashLog</code> は書き込みのたびにファイルを開き直すので、アプリの起動時に1つ作って使い回せます。複数のワーカー・スレッドから同時に書いても、つながりは枝分かれしません。</p>
+  <h3>Flask の例</h3>
+<pre><code>from flask import Flask, request, g
+from hashlog import HashLog
+
+app = Flask(__name__)
+audit = HashLog("/srv/app/audit.db", key_file="/etc/hashlog/hashlog.key")
+
+@app.get("/patients/&lt;pid&gt;")
+def show(pid):
+    audit.write(g.user.login, "患者情報を閲覧", "患者 " + pid,
+                ip=request.remote_addr, 画面="詳細")
+    ...</code></pre>
+  <h3>Django の例</h3>
+<pre><code># settings.py
+from hashlog import HashLog
+AUDIT = HashLog(BASE_DIR / "audit.db", key_file="/etc/hashlog/hashlog.key")
+
+# views.py
+from django.conf import settings
+
+def patient_detail(request, pid):
+    settings.AUDIT.write(request.user.username, "患者情報を閲覧", f"患者 {pid}",
+                         ip=request.META.get("REMOTE_ADDR", ""))
+    ...</code></pre>
+  <h3>何を記録するか</h3>
+  <ul>
+    <li><strong>actor（誰が）</strong>: ログイン ID など、あとから人を特定できる値。共有アカウントは避けます。</li>
+    <li><strong>action（何をした）</strong>: 「閲覧」「変更」「印刷」「書き出し」「権限を変更」「ログイン失敗」など、決まった言葉にそろえると探しやすくなります。</li>
+    <li><strong>target（何に対して）</strong>: 患者番号・顧客番号など。<code>--target 00123</code> で部分一致検索できます。</li>
+    <li><strong>detail</strong>: 画面名、変更前後の値、件数など。パスワードや、記録に残す必要のない個人情報は書かないでください。</li>
+    <li><strong>ip（接続元）</strong>: プロキシの後ろでは、信頼できるヘッダーから取った値を渡してください（利用者が自由に書き換えられるヘッダーをそのまま使わない）。</li>
+  </ul>
+</section>
+
+<section id="cli">
+  <h2>5. コマンド一覧</h2>
+  <p>すべてのコマンドで <code>--key-file FILE</code>（または環境変数 <code>HASHLOG_KEY</code>）が使えます。詳しくは <code>hashlog 命令 --help</code> で確認できます。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>命令</th><th>内容</th><th>おもな指定</th></tr></thead>
+    <tbody>
+      <tr><td><code>newkey FILE</code></td><td>key のファイルを作る（既にあれば何もしない）</td><td></td></tr>
+      <tr><td><code>add DB 誰が 何をした [対象]</code></td><td>1件記録する</td><td><code>--ip</code>, <code>--detail 項目=値</code>（何度でも）, <code>--tz</code>（作るときだけ）</td></tr>
+      <tr><td><code>verify DB [DB ...]</code></td><td>変更や削除がないか確かめる。archive で分けたファイルを並べると、つながりも確かめる</td><td><code>--anchor FILE</code>, <code>-q</code>（問題がなければ何も出さない）</td></tr>
+      <tr><td><code>checkpoint DB</code></td><td>今の最後の記録を控える</td><td><code>-o FILE</code>（追記）</td></tr>
+      <tr><td><code>info DB</code></td><td>件数・期間・方式などの概要</td><td></td></tr>
+      <tr><td><code>search DB</code></td><td>探す（既定は新しい順に 30 件）</td><td><code>--actor</code>, <code>--action</code>, <code>--target</code>, <code>--text</code>, <code>--since</code>, <code>--until</code>, <code>--limit</code>, <code>--oldest</code></td></tr>
+      <tr><td><code>export DB -o FILE</code></td><td>CSV や JSON Lines に書き出す（<code>-o -</code> で画面へ）</td><td>search と同じ絞り込み, <code>--format csv|jsonl</code>, <code>--encoding</code></td></tr>
+      <tr><td><code>archive DB --before 日付 -o FILE</code></td><td>古い記録を別ファイルに移す</td><td><code>--vacuum</code></td></tr>
+    </tbody>
+  </table></div>
+  <figure class="shot"><figcaption>info の例</figcaption><div class="im"><img src="img/info.png" alt="ファイル、方式、記録の件数と番号、期間、保管済み、保護の状態が表示されている" width="2230" height="815" loading="lazy"></div></figure>
+  <h3>終了コード</h3>
+  <p><code>0</code> = 問題なし / <code>1</code> = 変更や削除が見つかった、または失敗 / <code>2</code> = 指定の間違い。監視ツールやスクリプトからは、終了コードで判定してください。</p>
+</section>
+
+<section id="daily">
+  <h2>6. 毎日の確認</h2>
+  <p>毎日1回、控えと照らして確かめ、問題がなければ新しい控えを追記します。<strong>問題があるときは控えを進めない</strong>のがポイントです（進めると、消された状態を正しいものとして控えてしまうため）。</p>
+  <div class="figure"><img src="img/operation.svg" alt="業務システムが audit.db に記録し、毎日の確認で verify と checkpoint を行い、問題があれば通知する。合言葉と控えは、ログと同じ人が触れない場所に置く" width="960" height="346" loading="lazy"></div>
+  <h3>Linux（cron）</h3>
+  <p>リポジトリの <a href="https://github.com/monou-jp/hashlog/blob/main/examples/cron/hashlog-daily.sh"><code>examples/cron/hashlog-daily.sh</code></a> は、確認 → 問題があればメール → 控えの追記、までを行います。</p>
+<pre><code>MAILTO=admin@example.com
+HASHLOG_DB=/srv/app/audit.db
+HASHLOG_KEY_FILE=/etc/hashlog/hashlog.key
+HASHLOG_ANCHOR=/var/lib/hashlog/anchor.txt
+10 3 * * * sh /opt/hashlog/examples/cron/hashlog-daily.sh</code></pre>
+  <p>スクリプトを使わずに書くなら、次の1行です。</p>
+<pre><code>10 3 * * * hashlog verify /srv/app/audit.db --key-file /etc/hashlog/hashlog.key --anchor /var/lib/hashlog/anchor.txt -q &amp;&amp; hashlog checkpoint /srv/app/audit.db --key-file /etc/hashlog/hashlog.key -o /var/lib/hashlog/anchor.txt &gt; /dev/null</code></pre>
+  <h3>Linux（systemd タイマー）</h3>
+  <p><a href="https://github.com/monou-jp/hashlog/tree/main/examples/systemd"><code>examples/systemd/</code></a> の2つのファイルを <code>/etc/systemd/system/</code> に置き、<code>systemctl enable --now hashlog-verify.timer</code> で有効にします。結果は <code>journalctl -u hashlog-verify</code> で見られます。</p>
+  <h3>Windows（タスク スケジューラ）</h3>
+  <p><a href="https://github.com/monou-jp/hashlog/blob/main/examples/windows/hashlog-daily.bat"><code>examples/windows/hashlog-daily.bat</code></a> のパスを書き換え、次のように登録します。問題があればイベントログ（アプリケーション、ID 900）に記録します。</p>
+<pre><code>schtasks /Create /TN hashlog-daily /SC DAILY /ST 03:10 /TR "C:\hashlog\hashlog-daily.bat"</code></pre>
+  <h3>控えを「別の場所」に置く</h3>
+  <p>控えがログと同じサーバにあり、同じ人が書き換えられるなら、末尾の削除と一緒に控えも直されてしまいます。次のどれかで、ログと同じ人が触れない場所にも残してください。</p>
+  <ul>
+    <li>毎日の控えの行を、監査担当者にメールで送る</li>
+    <li>別のサーバや、追記しかできない保存先（WORM 設定のオブジェクトストレージなど）に写す</li>
+    <li>月に1回、控えの最後の行を紙に印刷して保管する</li>
+  </ul>
+</section>
+
+<section id="archive">
+  <h2>7. 古い記録の整理</h2>
+  <p>保存期間ごとに、古い記録を別のファイルに移せます。移す前に全体を確かめ、移した先も確かめてから、元のファイルから消します。元のファイルには「どこまで移したか」が key で署名されて残るので、つながりは保たれます。</p>
+<pre><code>hashlog archive audit.db --key-file ~/hashlog.key --before 2026-01-01 -o audit-2025.db --vacuum</code></pre>
+  <p><code>--vacuum</code> を付けると、消した記録の名残をファイルの空き領域からも消します（ファイルが大きいと時間がかかります）。分けたファイルは、並べて渡すとまとめて確かめられます。</p>
+<pre><code>hashlog verify audit-2025.db audit.db --key-file ~/hashlog.key --anchor anchor.txt</code></pre>
+  <figure class="shot"><div class="im"><img src="img/verify-archive.png" alt="[ OK ] 14 件すべて、記録したときのままです（2 ファイルのつながりも確認）" width="2470" height="501" loading="lazy"></div></figure>
+</section>
+
+<section id="export">
+  <h2>8. 書き出し</h2>
+<pre><code>hashlog export audit.db --key-file ~/hashlog.key --since 2026-12-01 -o 操作ログ.csv
+hashlog export audit.db --key-file ~/hashlog.key --encoding cp932 -o 操作ログ_Excel向け.csv
+hashlog export audit.db --key-file ~/hashlog.key --format jsonl -o 操作ログ.jsonl
+hashlog export audit.db --key-file ~/hashlog.key --actor tanaka -o - | head</code></pre>
+  <p>CSV の既定の文字コードは BOM 付き UTF-8 で、最近の Excel ならそのまま開けます。<code>=</code> <code>+</code> <code>-</code> <code>@</code> やタブで始まる値には先頭に <code>'</code> を付け、表計算ソフトで開いても数式として動かないようにしています（CSV インジェクション対策）。</p>
+  <figure class="shot"><div class="im"><img src="img/csv.png" alt="書き出した CSV を表として表示した例。数式に見える値には先頭に ' が付いている" width="2786" height="855" loading="lazy"></div></figure>
+  <p>JSON Lines は1行に1件で、<code>detail</code> は JSON のまま出すので、ログ分析の仕組みに取り込みやすい形です。</p>
+</section>
+
+<section id="key">
+  <h2>9. key の管理</h2>
+  <ul>
+    <li><strong>ログと別の権限で置く</strong>: 理想は、アプリのユーザーだけが読め、DB を直接いじれる管理者は読めない形です。最低でも <code>chmod 600</code> にしてください（ほかの人が読めると、コマンドが注意を出します）。</li>
+    <li><strong>控えを取る</strong>: key をなくすと、それまでの記録を確かめられなくなります。金庫・パスワード管理ツールなど、サーバとは別の場所に控えてください。</li>
+    <li><strong>リポジトリに入れない</strong>: 同梱の <code>.gitignore</code> は <code>*.key</code> と <code>.env</code> を除外しています。</li>
+    <li><strong>途中で変えない</strong>: 1つのログは1つの key で通します。key を変えたいときは、<code>archive</code> で区切ってから新しいファイルを新しい key で始め、古いファイルは古い key で確かめます。</li>
+    <li><strong>環境変数でも渡せる</strong>: コンテナなどでは <code>HASHLOG_KEY</code> を使えます。プロセス一覧などから見えないよう、シークレット管理の仕組みから渡してください。</li>
+  </ul>
+</section>
+
+<section id="design">
+  <h2>10. 仕組みの詳細</h2>
+  <div class="figure"><img src="img/how-it-works.svg" alt="1番から4番の記録が、前の記録の値でつながっている図" width="960" height="400" loading="lazy"></div>
+  <h3>保存の形</h3>
+<pre><code>CREATE TABLE hashlog(
+  id INTEGER PRIMARY KEY,   -- 番号（1 から連番）
+  at TEXT,                  -- 日時（ISO 8601、ミリ秒、時差つき）
+  actor TEXT, action TEXT, target TEXT,
+  detail TEXT,              -- JSON
+  ip TEXT,
+  prev TEXT,                -- ひとつ前の記録の hash
+  hash TEXT);               -- この記録の hash
+CREATE TABLE hashlog_meta(k TEXT PRIMARY KEY, v TEXT);  -- mode / tz / base</code></pre>
+  <h3>hash の計算</h3>
+<pre><code>data = JSON([prev, id, at, actor, action, target, detail, ip])   <span class="c"># 区切りをまぎれさせないため JSON 配列にする</span>
+hash = HMAC-SHA256(key, data)        <span class="c"># key なしのログでは SHA-256(data)</span>
+1 番の prev = "000…000"（64 文字）</code></pre>
+  <h3>verify が確かめること</h3>
+  <ul>
+    <li>番号が 1 ずつ増えている（抜けていれば「N 番がない」）</li>
+    <li>各記録の <code>prev</code> が、ひとつ前の記録の <code>hash</code> と同じ</li>
+    <li>各記録の <code>hash</code> を計算し直して一致する（項目を1文字でも変えると一致しない）</li>
+    <li>日時が前の記録より古くなっていない（時計の巻き戻しや入れ替えの手がかり）</li>
+    <li>控え（anchor）にある番号の hash が今も同じで、控えより後ろが消されていない</li>
+    <li>archive で切り離した起点（base）の署名が正しく、分けたファイル同士がつながっている</li>
+  </ul>
+  <h3>うっかり防止のトリガー</h3>
+  <p>表には UPDATE と DELETE を断るトリガーを付けています。うっかりの SQL を止めるためのもので、悪意のある人は外せます。改ざんの検出はあくまで hash で行います。verify はトリガーが外されていれば注意を出します。</p>
+  <h3>想定している脅威</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>だれが</th><th>何をする</th><th>気づけるか</th></tr></thead>
+    <tbody>
+      <tr><td>DB を書き換えられるが key は読めない人</td><td>途中の変更・削除・挿入・並べ替え、全体の作り直し</td><td class="yes">気づける</td></tr>
+      <tr><td>同上</td><td>末尾の削除、古いバックアップへの差し替え</td><td class="yes">控えがあれば気づける</td></tr>
+      <tr><td>同上</td><td>ファイルごと削除</td><td class="yes">verify が失敗する</td></tr>
+      <tr><td>DB と key の両方を扱える人</td><td>全体の作り直し</td><td class="no">控えより前の部分だけ気づける</td></tr>
+      <tr><td>アプリそのものを乗っ取った人</td><td>うその記録を書く</td><td class="no">対象外（記録する内容の正しさは保証しない）</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="incident">
+  <h2>11. 問題が見つかったら</h2>
+  <ol>
+    <li><strong>保全する</strong>: ログのファイルをそのまま（書き換えずに）コピーし、ハッシュ値（<code>sha256sum audit.db</code> など）を控えます。調べるときは <code>HashLog(..., readonly=True)</code> やコピーしたファイルを使います。</li>
+    <li><strong>範囲を確かめる</strong>: verify が示した番号と日時から、どの範囲が変わったかを確かめます。前後の記録は <code>search --since … --until …</code> で見られます。</li>
+    <li><strong>原因を調べる</strong>: その時間帯にサーバへ入った人、DB を直接操作した作業、バックアップからの戻しがなかったかを確認します。「日時が前の記録より古い」だけなら、サーバの時計のずれのこともあります。</li>
+    <li><strong>報告と再開</strong>: 導入先の決まりに沿って報告します。記録を続けるときは、問題のあるファイルは証拠として残し、新しいファイルで始めるのが安全です。</li>
+  </ol>
+</section>
+
+<section id="trouble">
+  <h2>12. 困ったとき</h2>
+  <details><summary>「このログは key ありで作られています」と出る</summary><p>key を指定していないか、環境変数 <code>HASHLOG_KEY</code> が空です。<code>--key-file</code> を付けてください。逆に「key なしで作られています」と出る場合は、key なしで作ったログに key を渡しています。</p></details>
+  <details><summary>正しい key なのに、すべての記録が「書き換えられている」になる</summary><p>key が違います。key のファイルの中身（前後の空白・改行と BOM は無視します）が、ログを作ったときと同じか確かめてください。</p></details>
+  <details><summary>「database is locked」と出る</summary><p>ほかのプロセスが長いトランザクションを開いたままです。30 秒待っても空かないとエラーになります。<code>con=</code> を使っている場合は、<code>commit</code> / <code>rollback</code> を忘れていないか確認してください。</p></details>
+  <details><summary>「日時が、前の記録より古い」と出る</summary><p>サーバの時計が戻ったか（NTP の補正や手動での変更）、記録の日時が書き換えられたかのどちらかです。前後の記録と、サーバの時刻同期の記録を確認してください。</p></details>
+  <details><summary>NFS などのネットワークドライブに置いてもよいですか</summary><p>SQLite のロックが正しく働かないことがあるため、おすすめしません。ログはローカルのディスクに置き、控えやバックアップを別の場所に写してください。</p></details>
+  <details><summary>1.0 で作ったログは、そのまま使えますか</summary><p>使えます。1.0 のログは日本時間（+09:00）として扱います。変更点は <a href="https://github.com/monou-jp/hashlog/blob/main/CHANGELOG.md">CHANGELOG</a> を見てください。</p></details>
+</section>
+
+</main>
+</div>
+
+<footer><div class="w">
+  <p>hashlog — <a href="https://github.com/monou-jp/hashlog/blob/main/LICENSE">BSD 3-Clause License</a> / 制作: <a href="https://monou.jp">門王</a> / <a href="https://github.com/monou-jp/hashlog">GitHub</a> / <a href="https://github.com/monou-jp/hashlog/issues">質問・不具合の報告</a></p>
+</div></footer>
+</body>
+</html>

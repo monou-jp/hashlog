@@ -4,19 +4,46 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hashlog"
-version = "1.0.0"
-description = "書き換えや削除に気づける操作ログ"
+dynamic = ["version"]
+description = "書き換えや削除に気づける操作ログ（SQLite、1ファイル、標準ライブラリのみ）"
 readme = "README.md"
 requires-python = ">=3.7"
 authors = [{ name = "門王" }]
+keywords = ["audit log", "audit trail", "tamper-evident", "hash chain", "hmac", "sqlite", "操作ログ", "監査ログ", "改ざん検知"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Natural Language :: Japanese",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Database",
+    "Topic :: Security",
+    "Topic :: System :: Logging",
+]
 dependencies = []
 
 [project.urls]
 Homepage = "https://monou-jp.github.io/hashlog/"
+Documentation = "https://monou-jp.github.io/hashlog/guide.html"
 Repository = "https://github.com/monou-jp/hashlog"
+Issues = "https://github.com/monou-jp/hashlog/issues"
+Changelog = "https://github.com/monou-jp/hashlog/blob/main/CHANGELOG.md"
 
 [project.scripts]
 hashlog = "hashlog:main"
 
 [tool.setuptools]
 py-modules = ["hashlog"]
+
+[tool.setuptools.dynamic]
+version = { attr = "hashlog.__version__" }
+
+[tool.ruff]
+target-version = "py37"
+line-length = 160
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E401", "E501", "E701", "E702", "E731", "E741"]

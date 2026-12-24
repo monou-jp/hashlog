@@ -1,0 +1,19 @@
+# /etc/systemd/system/hashlog-verify.service
+# 有効にする: systemctl enable --now hashlog-verify.timer
+# 結果を見る: journalctl -u hashlog-verify
+[Unit]
+Description=hashlog: 操作ログに変更や削除がないか確かめる
+
+[Service]
+Type=oneshot
+User=hashlog
+Environment=HASHLOG=/usr/local/bin/hashlog
+Environment=HASHLOG_DB=/srv/app/audit.db
+Environment=HASHLOG_KEY_FILE=/etc/hashlog/hashlog.key
+Environment=HASHLOG_ANCHOR=/var/lib/hashlog/anchor.txt
+ExecStart=/bin/sh /opt/hashlog/examples/cron/hashlog-daily.sh
+# ログは読むだけ。控えのフォルダにだけ書ける
+ProtectSystem=strict
+ReadWritePaths=/var/lib/hashlog
+NoNewPrivileges=yes
+PrivateTmp=yes

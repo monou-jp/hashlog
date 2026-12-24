@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" font-family="'Hiragino Sans','Noto Sans JP','Yu Gothic UI',Meiryo,sans-serif">
+  <title>仕組み: 1件ごとに前の記録の値を含めて計算し、鎖のようにつなぐ。途中を書き換えたり消したりすると、計算が合わなくなる</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b5c7a"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker>
+    <style>
+      .h{font-size:17px;font-weight:700;fill:#1b2a36}
+      .n{font-size:16px;font-weight:700;fill:#0b5c7a}
+      .t{font-size:14px;fill:#1b2a36}
+      .m{font-family:Consolas,Menlo,'Cascadia Mono',monospace;font-size:13.5px;fill:#405260}
+      .bad{fill:#c0392b;font-weight:700}
+      .box{fill:#eef5f8;stroke:#0b5c7a;stroke-width:1.5}
+      .boxbad{fill:#fdecea;stroke:#c0392b;stroke-width:2}
+      .gone{fill:#f4f6f8;stroke:#9aa7b2;stroke-width:1.5;stroke-dasharray:6 5}
+      .ln{fill:none;stroke:#0b5c7a;stroke-width:2}
+      .lnbad{fill:none;stroke:#c0392b;stroke-width:2;stroke-dasharray:5 4}
+    </style>
+  </defs>
+  <rect width="960" height="400" fill="#fff"/>
+
+  <text x="20" y="28" class="h">記録したとき — 1件ごとに、前の記録の値（hash）を含めて計算する</text>
+  <g>
+    <rect x="20" y="44" width="200" height="118" rx="8" class="box"/>
+    <text x="36" y="70" class="n">1 番</text><text x="36" y="94" class="t">tanaka 閲覧</text>
+    <text x="36" y="120" class="m">前 0000…</text><text x="36" y="144" class="m">値 8f3a…</text>
+    <rect x="260" y="44" width="200" height="118" rx="8" class="box"/>
+    <text x="276" y="70" class="n">2 番</text><text x="276" y="94" class="t">suzuki 氏名を変更</text>
+    <text x="276" y="120" class="m">前 8f3a…</text><text x="276" y="144" class="m">値 c71e…</text>
+    <rect x="500" y="44" width="200" height="118" rx="8" class="box"/>
+    <text x="516" y="70" class="n">3 番</text><text x="516" y="94" class="t">sato 印刷</text>
+    <text x="516" y="120" class="m">前 c71e…</text><text x="516" y="144" class="m">値 4b09…</text>
+    <rect x="740" y="44" width="200" height="118" rx="8" class="box"/>
+    <text x="756" y="70" class="n">4 番</text><text x="756" y="94" class="t">tanaka 閲覧</text>
+    <text x="756" y="120" class="m">前 4b09…</text><text x="756" y="144" class="m">値 e25d…</text>
+    <path d="M200 140 Q 236 140 270 118" class="ln" marker-end="url(#a)"/>
+    <path d="M440 140 Q 476 140 510 118" class="ln" marker-end="url(#a)"/>
+    <path d="M680 140 Q 716 140 750 118" class="ln" marker-end="url(#a)"/>
+  </g>
+
+  <text x="20" y="214" class="h">書き換えたり消したりすると — 計算が合わない場所が、番号でわかる</text>
+  <g>
+    <rect x="20" y="230" width="200" height="118" rx="8" class="box"/>
+    <text x="36" y="256" class="n">1 番</text><text x="36" y="280" class="t">tanaka 閲覧</text>
+    <text x="36" y="306" class="m">前 0000…</text><text x="36" y="330" class="m">値 8f3a…</text>
+    <rect x="260" y="230" width="200" height="118" rx="8" class="boxbad"/>
+    <text x="276" y="256" class="n">2 番</text><text x="276" y="280" class="t"><tspan class="bad">tanaka</tspan> 氏名を変更</text>
+    <text x="276" y="306" class="m">前 8f3a…</text><text x="276" y="330" class="m">値 c71e… <tspan class="bad">≠ 計算</tspan></text>
+    <rect x="500" y="230" width="200" height="118" rx="8" class="gone"/>
+    <text x="516" y="256" class="n" fill="#9aa7b2" style="fill:#9aa7b2">3 番</text><text x="516" y="296" class="t" style="fill:#7d8b96">（消された）</text>
+    <rect x="740" y="230" width="200" height="118" rx="8" class="box"/>
+    <text x="756" y="256" class="n">4 番</text><text x="756" y="280" class="t">tanaka 閲覧</text>
+    <text x="756" y="306" class="m">前 4b09…</text><text x="756" y="330" class="m">値 e25d…</text>
+    <path d="M200 326 Q 236 326 270 304" class="ln" marker-end="url(#a)"/>
+    <path d="M440 326 C 560 380, 640 380, 750 306" class="lnbad" marker-end="url(#r)"/>
+  </g>
+  <text x="276" y="378" class="t bad" style="fill:#c0392b">✕ 2 番の内容が書き換えられている</text>
+  <text x="560" y="392" class="t bad" style="fill:#c0392b">✕ 3 番がない</text>
+  <text x="756" y="378" class="t" style="fill:#526371">合言葉（key）がないと</text>
+  <text x="756" y="396" class="t" style="fill:#526371">計算し直して隠せない</text>
+</svg>

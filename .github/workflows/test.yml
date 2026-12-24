@@ -1,0 +1,63 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.8", "3.10", "3.12", "3.13", "3.14"]
+        exclude:
+          - os: macos-latest      # arm64 の macOS には 3.8 がない
+            python: "3.8"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+      - run: python -m unittest discover -s tests -v
+        env:
+          PYTHONIOENCODING: utf-8
+      - run: python examples/quickstart.py
+        env:
+          PYTHONIOENCODING: utf-8
+
+  # Python 3.7 は setup-python で入れられなくなったため、コンテナで確かめる
+  python37:
+    runs-on: ubuntu-latest
+    container: python:3.7-slim
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tests -v
+        env:
+          PYTHONIOENCODING: utf-8
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install ruff build
+      - run: ruff check hashlog.py tests examples
+      - run: python -m build
+      - name: インストールしてコマンドを試す
+        run: |
+          python -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          hashlog --version
+          hashlog newkey k.key
+          hashlog add t.db tanaka 閲覧 "患者 00123" --key-file k.key
+          hashlog verify t.db --key-file k.key

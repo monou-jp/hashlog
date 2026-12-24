@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 346" role="img" font-family="'Hiragino Sans','Noto Sans JP','Yu Gothic UI',Meiryo,sans-serif">
+  <title>おすすめの置き方: 業務システムが記録し、毎日 verify で確かめ、控え（checkpoint）と合言葉（key）はログと別の場所に置く</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b5c7a"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b26a00"/></marker>
+    <style>
+      .h{font-size:17px;font-weight:700;fill:#1b2a36}
+      .t{font-size:14px;fill:#405260}
+      .l{font-size:13px;fill:#0b5c7a;font-weight:700}
+      .lo{font-size:13px;fill:#b26a00;font-weight:700}
+      .m{font-family:Consolas,Menlo,'Cascadia Mono',monospace;font-size:13px;fill:#405260}
+      .box{fill:#eef5f8;stroke:#0b5c7a;stroke-width:1.5}
+      .safe{fill:#fff7e8;stroke:#b26a00;stroke-width:1.5}
+      .zone{fill:none;stroke:#9aa7b2;stroke-width:1.2;stroke-dasharray:6 5}
+      .ln{fill:none;stroke:#0b5c7a;stroke-width:2}
+      .lo2{fill:none;stroke:#b26a00;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="960" height="346" fill="#fff"/>
+
+  <rect x="10" y="10" width="600" height="326" rx="10" class="zone"/>
+  <text x="26" y="36" class="t">業務サーバ</text>
+
+  <rect x="30" y="60" width="170" height="92" rx="8" class="box"/>
+  <text x="46" y="90" class="h">業務システム</text>
+  <text x="46" y="116" class="m">log.write(...)</text>
+  <text x="46" y="138" class="t">閲覧・変更のたびに</text>
+
+  <rect x="260" y="60" width="170" height="92" rx="8" class="box"/>
+  <text x="276" y="90" class="h">audit.db</text>
+  <text x="276" y="116" class="t">記録（SQLite）</text>
+  <text x="276" y="138" class="t">業務 DB と同じでも可</text>
+
+  <rect x="260" y="200" width="170" height="100" rx="8" class="box"/>
+  <text x="276" y="230" class="h">毎日の確認</text>
+  <text x="276" y="256" class="m">verify --anchor</text>
+  <text x="276" y="278" class="m">checkpoint</text>
+
+  <rect x="460" y="200" width="130" height="100" rx="8" class="box"/>
+  <text x="476" y="230" class="h">通知</text>
+  <text x="476" y="256" class="t">問題があれば</text>
+  <text x="476" y="278" class="t">メール・監視へ</text>
+
+  <path d="M200 106 H 252" class="ln" marker-end="url(#a)"/>
+  <text x="208" y="96" class="l">記録</text>
+  <path d="M345 152 V 192" class="ln" marker-end="url(#a)"/>
+  <text x="352" y="178" class="l">読むだけ</text>
+  <path d="M430 250 H 452" class="ln" marker-end="url(#a)"/>
+
+  <rect x="650" y="10" width="300" height="326" rx="10" class="zone"/>
+  <text x="666" y="36" class="t">ログと同じ人が触れない場所</text>
+
+  <rect x="680" y="60" width="240" height="92" rx="8" class="safe"/>
+  <text x="696" y="90" class="h">合言葉（key）</text>
+  <text x="696" y="116" class="t">控えを金庫・別の保管先に</text>
+  <text x="696" y="138" class="t">なくすと確かめられない</text>
+
+  <rect x="680" y="200" width="240" height="100" rx="8" class="safe"/>
+  <text x="696" y="230" class="h">控え（anchor）</text>
+  <text x="696" y="256" class="t">別サーバ・メール・紙など</text>
+  <text x="696" y="278" class="t">末尾の削除に気づくため</text>
+
+  <path d="M345 300 V 322 H 800 V 308" class="lo2" marker-end="url(#o)"/>
+  <text x="456" y="316" class="lo">控えを写す</text>
+</svg>

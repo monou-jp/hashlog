@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: セキュリティ上の問題の報告（非公開）
+    url: https://github.com/monou-jp/hashlog/security/advisories/new
+    about: 検出をすり抜けられる方法などは、こちらから非公開で知らせてください
+  - name: 使い方ガイド
+    url: https://monou-jp.github.io/hashlog/guide.html
+    about: 入れ方・使い方・困ったときの対応

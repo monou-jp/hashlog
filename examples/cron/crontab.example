@@ -1,0 +1,7 @@
+# 毎日 3:10 に確かめて、控えを取る（crontab -e で追加）
+# MAILTO を設定すると、問題があったときに cron がメールで知らせる
+MAILTO=admin@example.com
+HASHLOG_DB=/srv/app/audit.db
+HASHLOG_KEY_FILE=/etc/hashlog/hashlog.key
+HASHLOG_ANCHOR=/var/lib/hashlog/anchor.txt
+10 3 * * * sh /opt/hashlog/examples/cron/hashlog-daily.sh

@@ -1,38 +1,168 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>hashlog | 書き換えや削除に気づける操作ログ</title><meta name="description" content="「誰がいつ患者情報を見たか」を記録していても、その記録自体を書き換えられたら意味がありません。hashlog は、1件ごとに前の記録とつながる値を付け、途中の変更や削除を後から見つけられるようにします。">
-<style>
-:root{--ink:#1b2a36;--sub:#526371;--line:#d3dbe2;--soft:#f3f6f8;--key:#0b5c7a}*{box-sizing:border-box}html{scroll-padding-top:1rem}
-body{margin:0;color:var(--ink);background:#fff;font:16px/1.8 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif}.w{max-width:72rem;margin:0 auto;padding:0 1.25rem}
-.top{background:var(--key);color:#fff;padding:2.75rem 0 2.25rem}.top h1{margin:0;font:700 2.5rem/1.2 Consolas,Menlo,monospace}.top p{margin:.6rem 0 0;max-width:46em}.top .t{font-size:1.2rem;font-weight:700}.top .meta{font-size:.92rem;opacity:.9}.top nav{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.4rem 1.4rem}.top a{color:#fff}
-.lay{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:2.5rem}.toc{position:sticky;top:1rem;align-self:start;margin-top:3rem;display:flex;flex-direction:column;gap:.35rem;font-size:.95rem}.toc a,main a,footer a{color:var(--key)}.toc a{text-decoration:none}.toc a:hover{text-decoration:underline}
-h2{font-size:1.45rem;line-height:1.4;margin:3rem 0 .9rem}li{margin:.3rem 0}pre{margin:0;padding:.8rem 1rem;background:#16222c;color:#e8eef3;overflow:auto;border-radius:.45rem;font:.88rem/1.7 Consolas,Menlo,monospace}code{font-family:Consolas,Menlo,monospace}:not(pre)>code{background:var(--soft);padding:.1em .35em;border-radius:.25em;overflow-wrap:anywhere}
-.scroll,.shot{overflow-x:auto}.flow{width:100%;min-width:42rem;display:block}figure{margin:0 0 2rem}figcaption{font-weight:700;margin-bottom:.5rem}.shot img{display:block;max-width:100%;height:auto}
-dl{margin:0;border-top:1px solid var(--line)}dl div{display:grid;grid-template-columns:14rem 1fr;gap:1rem;padding:.65rem 0;border-bottom:1px solid var(--line)}dt{font-weight:700}dd{margin:0}.cmds p{margin:0 0 .3rem}.cmds>div{margin-bottom:1.1rem}
-footer{margin-top:4rem!important;padding-top:1.5rem!important;padding-bottom:2.5rem!important;border-top:1px solid var(--line);color:var(--sub)}a:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
-@media(max-width:52rem){.lay{display:block}.toc{position:static;margin-top:1.5rem;flex-direction:row;flex-wrap:wrap;gap:.3rem 1rem}dl div{grid-template-columns:1fr;gap:0}.shot img{max-width:none;width:46rem}.top h1{font-size:2rem}}
-</style></head><body>
-<header class="top"><div class="w"><h1>hashlog</h1><p class="t">書き換えや削除に気づける操作ログ</p><p>「誰がいつ患者情報を見たか」を記録していても、その記録自体を書き換えられたら意味がありません。hashlog は、1件ごとに前の記録とつながる値を付け、途中の変更や削除を後から見つけられるようにします。</p><p class="meta">Python 3.7 以上 / 1ファイル / 追加のライブラリ不要 / BSD 3-Clause</p><nav><a href="https://github.com/monou-jp/hashlog">GitHub</a><a href="https://raw.githubusercontent.com/monou-jp/hashlog/main/hashlog.py">hashlog.py を開く</a></nav></div></header>
-<div class="w lay"><nav class="toc" aria-label="目次"><a href="#use">こんなときに</a><a href="#flow">使い方の流れ</a><a href="#install">用意するもの</a><a href="#screen">画面の例</a><a href="#feat">機能</a><a href="#cmd">コマンド</a><a href="#notes">注意点</a></nav><main>
-<h2 id="use">こんなときに</h2><ul><li>業務システムに、閲覧や変更の記録を付けたい</li><li>「ログは改ざんできないのか」と聞かれて困った</li><li>監査や問い合わせのときに、特定の利用者の操作を取り出したい</li><li>何年分もの記録を、つながりを保ったまま整理したい</li></ul>
-<h2 id="flow">使い方の流れ</h2><div class="scroll"><img class="flow" src="img/flow.svg" alt="記録する（log.write(&quot;誰が&quot;, &quot;何をした&quot;, &quot;何に対して&quot;)） → つながる（前の記録の値を含めて計算し、鎖のようにつなぐ） → 確かめる（verify で、変更と削除を見つける）"></div>
-<h2 id="install">用意するもの</h2><p>Python 3.7 以上と、<code>hashlog.py</code> の1ファイルだけです。使いたい場所に置いてください。</p><pre class="solo"><code>curl -O https://raw.githubusercontent.com/monou-jp/hashlog/main/hashlog.py</code></pre><p>コマンドとして入れることもできます。</p><pre class="solo"><code>python -m pip install git+https://github.com/monou-jp/hashlog</code></pre>
-<h2 id="screen">画面の例</h2><figure><figcaption>書き換えられた記録を見つける</figcaption><div class="shot"><img src="img/verify.png" alt="書き換えられた記録を見つけるの画面。[ NG ] 2 番の内容が書き換えられている（2026-12-23 12:29:47 suzuki）
-[ NG ] 4 番がない" loading="lazy"></div></figure><figure><figcaption>問題がないとき</figcaption><div class="shot"><img src="img/ok.png" alt="問題がないときの画面。[ OK ] 5 件すべて、記録したときのままです" loading="lazy"></div></figure><figure><figcaption>探す</figcaption><div class="shot"><img src="img/search.png" alt="探すの画面。2  2026-12-23 12:29:47  sato  印刷  患者 00123
-     1  2026-12-23 12:29:47  tanaka  閲覧  患者 00123
-2 件" loading="lazy"></div></figure>
-<h2 id="feat">機能</h2><dl><div><dt>変更に気づける</dt><dd>どの項目を1文字変えても、その番号を示して知らせる</dd></div><div><dt>削除に気づける</dt><dd>途中が抜ければ番号で、末尾が消されれば控えとの照合で見つける</dd></div><div><dt>作り直しも防ぐ</dt><dd>合言葉（key）を知らない人は、つじつまの合う記録を作れない</dd></div><div><dt>業務の更新と一緒に確定</dt><dd>同じ DB に置けば、「更新だけされて記録がない」が起きない</dd></div><div><dt>検索と CSV</dt><dd>利用者・操作・対象・期間で絞り込み。表計算ソフトで数式が動かない形で出す</dd></div><div><dt>古い記録の整理</dt><dd>別ファイルに移しても、つながりを保って確認できる</dd></div></dl>
-<h2 id="cmd">コマンド</h2><div class="cmds"><div><p>合言葉のファイルを作る</p><pre class="solo"><code>python3 hashlog.py newkey ~/hashlog.key</code></pre></div><div><p>変更や削除がないか確かめる</p><pre class="solo"><code>python3 hashlog.py verify audit.db --key-file ~/hashlog.key</code></pre></div><div><p>今の最後の記録を控える</p><pre class="solo"><code>python3 hashlog.py checkpoint audit.db --key-file ~/hashlog.key -o 控え.txt</code></pre></div><div><p>末尾の削除も確かめる</p><pre class="solo"><code>python3 hashlog.py verify audit.db --key-file ~/hashlog.key --anchor 控え.txt</code></pre></div><div><p>探す</p><pre class="solo"><code>python3 hashlog.py search audit.db --key-file ~/hashlog.key --target 00123 --since 2026-12-01</code></pre></div><div><p>CSV に書き出す</p><pre class="solo"><code>python3 hashlog.py export audit.db --key-file ~/hashlog.key -o 操作ログ.csv</code></pre></div><div><p>古い記録を移す</p><pre class="solo"><code>python3 hashlog.py archive audit.db --key-file ~/hashlog.key --before 2026-01-01 -o audit-2025.db</code></pre></div></div>
-<h2>プログラムから使う</h2><pre class="solo"><code>from hashlog import HashLog
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hashlog | 書き換えや削除に気づける操作ログ</title>
+<meta name="description" content="hashlog は、業務システムの「誰が・いつ・何をしたか」の記録に、前の記録とつながる値を付けて、途中の書き換えや削除を後から番号で見つけられるようにする Python の1ファイルのライブラリ兼コマンドです。SQLite、標準ライブラリのみ。">
+<meta name="theme-color" content="#0b5c7a">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://monou-jp.github.io/hashlog/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="hashlog | 書き換えや削除に気づける操作ログ">
+<meta property="og:description" content="1件ごとに前の記録とつなぎ、途中の変更・削除を番号で見つける。Python 1ファイル、SQLite、依存なし。">
+<meta property="og:url" content="https://monou-jp.github.io/hashlog/">
+<meta property="og:image" content="https://monou-jp.github.io/hashlog/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="nav"><div class="w">
+  <a class="logo" href="./"><img src="img/icon.svg" alt="">hashlog</a>
+  <nav aria-label="サイト">
+    <a class="opt" href="#problem">解決できること</a>
+    <a class="opt" href="#how">仕組み</a>
+    <a class="opt" href="#try">試す</a>
+    <a href="guide.html">使い方ガイド</a>
+    <a href="https://github.com/monou-jp/hashlog">GitHub</a>
+  </nav>
+</div></header>
 
-log = HashLog(&quot;audit.db&quot;, key=open(&quot;/home/you/hashlog.key&quot;).read())
-log.write(&quot;tanaka&quot;, &quot;患者情報を閲覧&quot;, &quot;患者 00123&quot;, ip=&quot;192.0.2.10&quot;, 画面=&quot;詳細&quot;)
-</code></pre><p>業務データと同じ DB に置くと、同じトランザクションに入れられます。</p><pre class="solo"><code>con = sqlite3.connect(&quot;app.db&quot;)
-con.execute(&quot;UPDATE patients SET name=? WHERE id=?&quot;, (name, pid))
-log.write(&quot;tanaka&quot;, &quot;氏名を変更&quot;, &quot;患者 00123&quot;, con=con)
-con.commit()                       # 更新と記録が、同時に確定する
-</code></pre><h2>毎日確かめる（cron）</h2><pre class="solo"><code>10 3 * * * cd ~/app &amp;&amp; python3 hashlog.py verify audit.db --key-file ~/hashlog.key --anchor ~/anchor.txt -q
-15 3 * * * cd ~/app &amp;&amp; python3 hashlog.py checkpoint audit.db --key-file ~/hashlog.key -o ~/anchor.txt &gt; /dev/null
-</code></pre><p>控えのファイルは、できればメールや別のサーバなど、<strong>ログと同じ人が触れない場所</strong>にも残してください。</p>
-<h2 id="notes">注意点</h2><ul><li><strong>書き換えを「防ぐ」ものではなく、「気づく」ためのものです。</strong> サーバの管理者権限があり、合言葉も読める人なら、記録を作り直せます。</li><li>末尾だけが消された場合は、checkpoint の控えがないと気づけません。</li><li>合言葉をなくすと、検証できなくなります。ログとは別の場所に控えてください。</li><li>パスワードや診療内容など、記録に残す必要のない情報は書かないでください。消せない前提の記録です。</li><li>保存期間や記録すべき項目は、法令・ガイドラインと、導入先の決まりを確認してください。</li><li>日時はサーバの時計です。時計が正しく合っているかも確かめてください。</li></ul>
-</main></div><footer class="w"><p>BSD 3-Clause License / 制作: <a href="https://monou.jp">門王</a></p></footer></body></html>
+<div class="hero"><div class="w">
+  <h1>hash<span>log</span></h1>
+  <p class="lead">書き換えや削除に気づける操作ログ</p>
+  <p>「誰がいつ患者情報を見たか」を記録していても、その記録自体を書き換えられたら意味がありません。hashlog は、1件ごとに前の記録とつながる値を付け、途中の変更や削除を後から番号で見つけられるようにします。</p>
+  <div class="meta"><span>Python 3.7 以上</span><span>1ファイル</span><span>追加のライブラリ不要</span><span>SQLite</span><span>HMAC-SHA256</span><span>BSD 3-Clause</span></div>
+  <div class="btns"><a class="btn" href="#try">5分で試す</a><a class="btn ghost" href="guide.html">使い方ガイド</a></div>
+</div></div>
+
+<main class="w">
+
+<section id="problem">
+  <h2><small>PROBLEM</small>ログは残している。でも、そのログは信用できますか</h2>
+  <p>操作ログは、問い合わせや監査、事故の調査で「本当は何があったか」を示すための記録です。ところが普通のログは、DB やファイルに書き込める人なら、あとから黙って直したり消したりできます。</p>
+  <div class="problem">
+    <div class="card"><h3>都合の悪い記録を、直せてしまう</h3><p>「見ていない」はずの人の閲覧記録を、別の人の名前に書き換える。普通のログでは、書き換えた跡が残りません。</p></div>
+    <div class="card"><h3>消しても、気づけない</h3><p>1件だけ消す、最近の分だけ消す。件数を数えても、元が何件だったかわからなければ気づけません。</p></div>
+    <div class="card"><h3>「改ざんできないのか」に答えられない</h3><p>監査や取引先から聞かれても、「管理者を信じてください」としか言えない。</p></div>
+    <div class="card ok"><h3>hashlog なら</h3><p>1文字でも変えたら、その番号を示して知らせます。途中の削除も、末尾の削除も見つけます。仕組みを説明できるので、監査にも答えやすくなります。</p></div>
+  </div>
+</section>
+
+<section id="use">
+  <h2><small>USE CASES</small>こんなところで</h2>
+  <div class="grid">
+    <div class="card"><span class="ic" aria-hidden="true">🏥</span><h3>医療・介護・薬局</h3><p>電子カルテや介護記録の閲覧・変更の記録。医療情報システムの安全管理で求められるアクセスログの信頼性を高めます。</p></div>
+    <div class="card"><span class="ic" aria-hidden="true">🏢</span><h3>社内の業務システム</h3><p>顧客情報・人事情報・経理データの閲覧や書き出しを記録。内部不正の抑止と調査に。</p></div>
+    <div class="card"><span class="ic" aria-hidden="true">🏫</span><h3>自治体・学校</h3><p>住民情報や成績など、個人情報を扱う画面の操作記録に。</p></div>
+    <div class="card"><span class="ic" aria-hidden="true">🛠️</span><h3>小さな Web サービスの管理画面</h3><p>管理者の権限変更や設定変更など、あとで説明が必要になる操作の記録に。</p></div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><small>HOW IT WORKS</small>仕組み</h2>
+  <p>1件記録するたびに、<strong>その内容と、ひとつ前の記録の値</strong>から新しい値（hash）を計算して一緒に保存します。記録が鎖のようにつながるので、途中を1文字変えても、1件消しても、計算が合わなくなります。</p>
+  <div class="figure"><img src="img/how-it-works.svg" alt="1番から4番の記録が、前の記録の値でつながっている図。2番の利用者を書き換えると値が合わなくなり、3番を消すと2番と4番がつながらなくなる" width="960" height="400"></div>
+  <p>計算には<strong>合言葉（key）を使う HMAC-SHA256</strong> を使います。key を知らない人は、書き換えたあとに全体を計算し直して、つじつまを合わせることができません。</p>
+  <p>末尾の記録だけを消された場合は、鎖の途中に切れ目ができないため、記録だけでは気づけません。そこで、毎日「今の最後の記録」を<strong>控え（checkpoint）</strong>として別の場所に残し、照らし合わせます。</p>
+</section>
+
+<section id="features">
+  <h2><small>FEATURES</small>できること</h2>
+  <div class="grid">
+    <div class="card"><h3>変更に気づける</h3><p>日時・利用者・操作・対象・詳細・接続元の、どの項目を1文字変えても、その番号を示して知らせます。</p></div>
+    <div class="card"><h3>削除に気づける</h3><p>途中が抜ければ番号で、末尾が消されれば控えとの照合で見つけます。</p></div>
+    <div class="card"><h3>作り直しも防ぐ</h3><p>key を知らない人は、つじつまの合う記録を作れません。key なしのログへのすり替えも見つけます。</p></div>
+    <div class="card"><h3>業務の更新と一緒に確定</h3><p>業務データと同じ DB に置けば、「更新だけされて記録がない」が起きません。</p></div>
+    <div class="card"><h3>探す・書き出す</h3><p>利用者・操作・対象・期間で絞り込み。CSV（Excel 向けの文字コードも可）と JSON Lines に書き出せます。</p></div>
+    <div class="card"><h3>安全な表示と書き出し</h3><p>CSV は表計算ソフトで数式が動かない形に。画面には改行や制御文字をそのまま出さないので、偽の行を書き込まれません。</p></div>
+    <div class="card"><h3>古い記録の整理</h3><p>年ごとなどに別ファイルへ移しても、つながりを保って、まとめて確かめられます。</p></div>
+    <div class="card"><h3>入れやすい</h3><p>Python の1ファイル、標準ライブラリだけ。ファイルを置くだけで使え、pip でコマンドとしても入れられます。</p></div>
+  </div>
+</section>
+
+<section id="screens">
+  <h2><small>SCREENS</small>画面の例</h2>
+  <p class="sub">どれも、実際にコマンドを動かしたときの出力です。</p>
+  <figure class="shot"><figcaption>書き換えと削除を見つける<span>2番目の記録の利用者を書き換え、途中の1件と最後の1件を消したログを確かめたところ</span></figcaption><div class="im"><img src="img/verify.png" alt="[ NG ] 5 番の内容が書き換えられている（2026-12-01 09:15:20 tanaka）、[ NG ] 8 番がない、[ NG ] 13 番より後が消されている（控えには 14 番まである）" width="2470" height="626" loading="lazy"></div></figure>
+  <div class="shots2">
+    <figure class="shot"><figcaption>問題がないとき</figcaption><div class="im"><img src="img/ok.png" alt="[ OK ] 14 件すべて、記録したときのままです" width="2230" height="501" loading="lazy"></div></figure>
+    <figure class="shot"><figcaption>分けたファイルを、まとめて確かめる</figcaption><div class="im"><img src="img/verify-archive.png" alt="[ OK ] 14 件すべて、記録したときのままです（2 ファイルのつながりも確認）" width="2470" height="501" loading="lazy"></div></figure>
+  </div>
+  <figure class="shot"><figcaption>探す<span>患者 00123 に対する、12月の操作</span></figcaption><div class="im"><img src="img/search.png" alt="患者 00123 に対する操作が新しい順に5件表示されている" width="2590" height="815" loading="lazy"></div></figure>
+  <figure class="shot"><figcaption>CSV に書き出して、表計算ソフトで開く<span>数式に見える値（黄色）は先頭に ' を付けて、開いても動かないようにしています</span></figcaption><div class="im"><img src="img/csv.png" alt="書き出した CSV を表として表示した例。=HYPERLINK で始まる利用者名と =1+1 の接続元が、先頭に ' を付けた文字として表示されている" width="2786" height="855" loading="lazy"></div></figure>
+</section>
+
+<section id="try">
+  <h2><small>QUICK START</small>5分で試す</h2>
+  <ol class="steps">
+    <li><strong>入れる</strong>Python 3.7 以上があれば、ファイルを1つ置くだけです。
+<pre><code>curl -O https://raw.githubusercontent.com/monou-jp/hashlog/main/hashlog.py</code></pre>
+      コマンドとして入れる場合は <code>python -m pip install git+https://github.com/monou-jp/hashlog</code>（以下の <code>hashlog</code> を <code>python3 hashlog.py</code> に読み替えても同じです）。</li>
+    <li><strong>合言葉（key）を作る</strong>
+<pre><code>hashlog newkey ~/hashlog.key</code></pre></li>
+    <li><strong>記録する</strong>
+<pre><code>hashlog add audit.db tanaka 患者情報を閲覧 "患者 00123" --key-file ~/hashlog.key
+hashlog add audit.db suzuki 氏名を変更 "患者 00123" --key-file ~/hashlog.key</code></pre>
+      プログラムからは次のように書きます。
+<pre><code>from hashlog import HashLog
+
+log = HashLog("audit.db", key_file="/home/you/hashlog.key")
+log.write("tanaka", "患者情報を閲覧", "患者 00123", ip="192.0.2.10", 画面="詳細")</code></pre></li>
+    <li><strong>確かめる・探す</strong>
+<pre><code>hashlog verify audit.db --key-file ~/hashlog.key
+hashlog search audit.db --key-file ~/hashlog.key --target 00123</code></pre></li>
+  </ol>
+  <p>書き換えを見つけるところまで一度に試すなら、リポジトリの <a href="https://github.com/monou-jp/hashlog/blob/main/examples/quickstart.py"><code>examples/quickstart.py</code></a> を動かしてください。詳しくは<a href="guide.html">使い方ガイド</a>へ。</p>
+</section>
+
+<section id="ops">
+  <h2><small>DEPLOYMENT</small>おすすめの置き方</h2>
+  <p>記録は業務サーバに置き、<strong>key と控えは、ログと同じ人が触れない場所</strong>に置きます。毎日1回、控えと照らして確かめ、問題があれば知らせます。cron・systemd・Windows タスク スケジューラ用の例を<a href="https://github.com/monou-jp/hashlog/tree/main/examples">examples</a> に入れています。</p>
+  <div class="figure"><img src="img/operation.svg" alt="業務システムが audit.db に記録し、毎日の確認で verify と checkpoint を行い、問題があれば通知する。合言葉と控えは、ログと同じ人が触れない場所に置く" width="960" height="346" loading="lazy"></div>
+</section>
+
+<section id="compare">
+  <h2><small>COMPARISON</small>ほかの方法との違い</h2>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>普通のログ（ファイル・DB）</th><th>DB の更新禁止トリガーだけ</th><th>hashlog</th></tr></thead>
+    <tbody>
+      <tr><th>途中の書き換えに気づける</th><td class="no">できない</td><td class="no">トリガーを外されると、できない</td><td class="yes">できる（番号がわかる）</td></tr>
+      <tr><th>途中の削除に気づける</th><td class="no">できない</td><td class="no">同上</td><td class="yes">できる</td></tr>
+      <tr><th>末尾の削除に気づける</th><td class="no">できない</td><td class="no">できない</td><td class="yes">控えがあれば、できる</td></tr>
+      <tr><th>全体の作り直しを防ぐ</th><td class="no">できない</td><td class="no">できない</td><td class="yes">key を知らなければ、できない</td></tr>
+      <tr><th>入れる手間</th><td>なし</td><td>少ない</td><td>ファイル1つ（依存なし）</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">書き換えそのものを物理的に止めたい場合は、追記しかできない保存先（WORM ストレージ）や外部の時刻認証と組み合わせてください。hashlog は「気づく」ための仕組みです。</p>
+</section>
+
+<section id="limits">
+  <h2><small>LIMITS</small>できないこと・気をつけること</h2>
+  <ul>
+    <li><strong>書き換えを「防ぐ」ものではなく、「気づく」ためのものです。</strong>サーバの管理者権限があり、key も読める人なら、記録を作り直せます。key はログと別の権限・場所に置いてください。</li>
+    <li>末尾だけが消された場合は、checkpoint の控えがないと気づけません。</li>
+    <li>key をなくすと、検証できなくなります。ログとは別の場所に控えてください。</li>
+    <li>パスワードや診療内容など、記録に残す必要のない情報は書かないでください。消せない前提の記録です。</li>
+    <li>保存期間や記録すべき項目は、法令・ガイドラインと、導入先の決まりを確認してください。</li>
+    <li>日時はサーバの時計です。時計が正しく合っているかも確かめてください。</li>
+  </ul>
+</section>
+
+<section id="faq">
+  <h2><small>FAQ</small>よくある質問</h2>
+  <details><summary>どのくらいの件数まで扱えますか</summary><p>SQLite のファイル1つに記録します。数百万件でも記録・検索は問題なく動きます。verify は全件を順に計算するため、件数に比例して時間がかかります（手元の PC での計測で、100 万件あたり約 15 秒。1件の記録は 10 ミリ秒ほど）。古い記録は <code>archive</code> で年ごとなどに分けられます。</p></details>
+  <details><summary>MySQL や PostgreSQL で使えますか</summary><p>今は SQLite だけです。業務 DB が別の場合は、操作ログ用に SQLite のファイルを1つ用意してください。</p></details>
+  <details><summary>複数のプロセスから同時に書いても大丈夫ですか</summary><p>大丈夫です。書き込みのたびに SQLite の排他ロックを取るので、つながりが枝分かれしません。Web サーバの複数のワーカーから書く使い方を想定しています。</p></details>
+  <details><summary>ブロックチェーンとは違うのですか</summary><p>前の記録の値を含めて計算する「ハッシュチェーン」という点は同じですが、分散や合意の仕組みはありません。そのかわり、1つのサーバで手軽に使えます。外部に控えを残すことで、末尾の削除やすり替えにも気づけるようにしています。</p></details>
+  <details><summary>問題が見つかったら、どうすればいいですか</summary><p>まずログのファイルを書き換えずにコピーして保全し、番号と日時から、その時間帯にサーバへ入れた人や作業を確認してください。手順は<a href="guide.html#incident">使い方ガイド</a>にまとめています。</p></details>
+</section>
+
+</main>
+
+<footer><div class="w">
+  <p>hashlog — <a href="https://github.com/monou-jp/hashlog/blob/main/LICENSE">BSD 3-Clause License</a> / 制作: <a href="https://monou.jp">門王</a> / <a href="https://github.com/monou-jp/hashlog">GitHub</a> / <a href="guide.html">使い方ガイド</a></p>
+  <p>写真: <a href="https://unsplash.com/photos/cable-network-M5tzZtFCOfs">Taylor Vick</a>（<a href="https://unsplash.com/license">Unsplash License</a>）</p>
+</div></footer>
+</body>
+</html>

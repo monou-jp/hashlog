@@ -1,0 +1,10 @@
+# /etc/systemd/system/hashlog-verify.timer
+[Unit]
+Description=hashlog: 毎日の確認
+
+[Timer]
+OnCalendar=*-*-* 03:10:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

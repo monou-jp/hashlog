@@ -1,0 +1,34 @@
+name: 不具合の報告
+description: 思ったとおりに動かないとき
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        セキュリティ上の問題（検出をすり抜けられる、など）は、ここに書かずに SECURITY.md の手順で知らせてください。
+        ログの中身（個人情報）や key は貼らないでください。
+  - type: textarea
+    id: what
+    attributes:
+      label: 起きたこと
+      description: 実行したコマンドやコードと、表示されたメッセージ
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待した動き
+  - type: input
+    id: version
+    attributes:
+      label: hashlog の版
+      placeholder: "hashlog --version の結果"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Python の版と OS
+      placeholder: "例: Python 3.12 / Ubuntu 24.04"
+    validations:
+      required: true
